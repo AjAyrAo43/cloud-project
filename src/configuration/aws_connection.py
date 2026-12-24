@@ -5,31 +5,28 @@ from src.constants import AWS_SECRET_ACCESS_KEY_ENV_KEY, AWS_ACCESS_KEY_ID_ENV_K
 
 class S3Client:
 
-    s3_client=None
+    s3_client = None
     s3_resource = None
-    def __init__(self, region_name=REGION_NAME):
-        """ 
-        This Class gets aws credentials from env_variable and creates an connection with s3 bucket 
-        and raise exception when environment variable is not set
-        """
 
-        if S3Client.s3_resource==None or S3Client.s3_client==None:
-            __access_key_id = os.getenv(AWS_ACCESS_KEY_ID_ENV_KEY, )
-            __secret_access_key = os.getenv(AWS_SECRET_ACCESS_KEY_ENV_KEY, )
-            if __access_key_id is None:
-                raise Exception(f"Environment variable: {AWS_ACCESS_KEY_ID_ENV_KEY} is not not set.")
-            if __secret_access_key is None:
-                raise Exception(f"Environment variable: {AWS_SECRET_ACCESS_KEY_ENV_KEY} is not set.")
-        
-            S3Client.s3_resource = boto3.resource('s3',
-                                            aws_access_key_id=__access_key_id,
-                                            aws_secret_access_key=__secret_access_key,
-                                            region_name=region_name
-                                            )
-            S3Client.s3_client = boto3.client('s3',
-                                        aws_access_key_id=__access_key_id,
-                                        aws_secret_access_key=__secret_access_key,
-                                        region_name=region_name
-                                        )
+    def __init__(self, region_name=REGION_NAME):
+        """
+        Creates an S3 connection. Uses AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY
+        if set; otherwise falls back to boto3's default credential chain
+        (e.g. the IAM role attached to the EC2 instance).
+        """
+        if S3Client.s3_resource is None or S3Client.s3_client is None:
+            access_key_id = os.getenv(AWS_ACCESS_KEY_ID_ENV_KEY)
+            secret_access_key = os.getenv(AWS_SECRET_ACCESS_KEY_ENV_KEY)
+            if bool(access_key_id) != bool(secret_access_key):
+                raise Exception(
+                    f"Set both {AWS_ACCESS_KEY_ID_ENV_KEY} and {AWS_SECRET_ACCESS_KEY_ENV_KEY}, or neither (to use an IAM role)."
+                )
+            session = boto3.session.Session(
+                aws_access_key_id=access_key_id or None,
+                aws_secret_access_key=secret_access_key or None,
+                region_name=region_name,
+            )
+            S3Client.s3_resource = session.resource("s3")
+            S3Client.s3_client = session.client("s3")
         self.s3_resource = S3Client.s3_resource
         self.s3_client = S3Client.s3_client
