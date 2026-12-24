@@ -31,7 +31,7 @@ aws ec2 authorize-security-group-ingress --group-id "$SG" --protocol tcp --port 
 
 # EC2: Ubuntu 22.04, Docker installed via user-data
 AMI=$(aws ssm get-parameter --name /aws/service/canonical/ubuntu/server/22.04/stable/current/amd64/hvm/ebs-gp2/ami-id --query Parameter.Value --output text)
-aws ec2 run-instances --image-id "$AMI" --instance-type t3.medium --key-name "$KEY_NAME" \
+aws ec2 run-instances --image-id "$AMI" --instance-type "${INSTANCE_TYPE:-t3.small}" --key-name "$KEY_NAME" \
   --security-group-ids "$SG" --iam-instance-profile Name=$ROLE \
   --block-device-mappings 'DeviceName=/dev/sda1,Ebs={VolumeSize=20}' \
   --user-data '#!/bin/bash
